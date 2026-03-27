@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SOV.MIXツール | 配合計算ツール</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-bg: #1a1b2e;
+            --secondary-bg: #25274d;
+            --accent-gold: #cfa840;
+            --accent-blue: #4a90e2;
+            --accent-red: #ff4d4d;
+            --text-light: #f5f5f7;
+            --text-dim: rgba(255, 255, 255, 0.6);
+            --shadow-soft: 0 8px 32px rgba(0, 0, 0, 0.3);
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+            color: var(--text-light);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 20px;
+            padding: 2.5rem;
+            width: 100%;
+            max-width: 450px;
+            box-shadow: var(--shadow-soft);
+            border: 1px solid var(--glass-border);
+            animation: fadeIn 0.6s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        h1 {
+            font-family: 'Cinzel', serif;
+            font-size: 1.8rem;
+            color: var(--accent-gold);
+            letter-spacing: 0.1em;
+            margin-bottom: 0.2rem;
+        }
+
+        .subtitle {
+            font-size: 0.85rem;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+        }
+
+        .form-section {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        label {
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text-light);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .label-val {
+            color: var(--accent-gold);
+            font-weight: 700;
+        }
+
+        select, input[type="number"] {
+            width: 100%;
+            padding: 12px 16px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            color: #fff;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        select:focus, input[type="number"]:focus {
+            border-color: var(--accent-gold);
+        }
+
+        /* Slider Styling */
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+            outline: none;
+            margin: 10px 0;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            background: var(--accent-gold);
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(207, 168, 64, 0.5);
+        }
+
+        /* pH Indicator Stack */
+        .ph-indicator-container {
+            margin-top: 1rem;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 15px;
+            border-radius: 12px;
+            border: 1px solid var(--glass-border);
+        }
+
+        .ph-scale {
+            position: relative;
+            height: 10px;
+            background: linear-gradient(to right, #ff4e50, #f9d423, #00d2ff);
+            border-radius: 5px;
+            margin: 20px 0 10px 0;
+        }
+
+        .ph-marker {
+            position: absolute;
+            top: -5px;
+            left: 50%;
+            width: 4px;
+            height: 20px;
+            background: #fff;
+            border-radius: 2px;
+            box-shadow: 0 0 8px rgba(255, 255, 255, 0.8);
+            transition: left 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .ph-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.7rem;
+            color: var(--text-dim);
+        }
+
+        /* Results Area */
+        #result-area {
+            margin-top: 2rem;
+            display: none;
+            animation: slideUp 0.5s ease-out;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 1.2rem;
+            margin-bottom: 1rem;
+        }
+
+        .result-header {
+            font-size: 0.75rem;
+            color: var(--accent-gold);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 1rem;
+            border-bottom: 1px solid rgba(207, 168, 64, 0.2);
+            padding-bottom: 0.5rem;
+        }
+
+        .recipe-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.8rem;
+        }
+
+        .recipe-name {
+            font-size: 1rem;
+            font-weight: 500;
+        }
+
+        .recipe-val {
+            font-family: 'Cinzel', serif;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .cmc-alert {
+            background: rgba(255, 77, 77, 0.1);
+            border: 1px solid var(--accent-red);
+            color: #ff8080;
+            padding: 12px;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 1rem;
+        }
+
+        .details-box {
+            font-size: 0.85rem;
+            color: var(--text-dim);
+            line-height: 1.6;
+            margin-top: 1rem;
+            white-space: pre-wrap;
+        }
+
+        button.calculate-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(45deg, #cfa840, #b58d2a);
+            border: none;
+            border-radius: 12px;
+            color: #1a1b2e;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 1rem;
+        }
+
+        button.calculate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(207, 168, 64, 0.4);
+        }
+
+        @media (max-width: 480px) {
+            .container { padding: 1.5rem; }
+            h1 { font-size: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>SOV.MIXツール</h1>
+            <div class="subtitle">配合計算ツール</div>
+        </header>
+
+        <div class="form-section">
+            <div class="form-group">
+                <label for="damage-lv">ダメージレベル</label>
+                <select id="damage-lv" onchange="handleLvChange()">
+                    <option value="virgin">バージン毛</option>
+                    <option value="lv6-9">6Lv 〜 9Lv</option>
+                    <option value="lv10-13">10Lv 〜 13Lv</option>
+                    <option value="lv14-15" selected>14Lv 〜 15Lv</option>
+                    <option value="lv16-17">16Lv 〜 17Lv</option>
+                    <option value="lv18">18Lv</option>
+                    <option value="lv18plus">18Lv 以上</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="total-weight">総重量 (g)</label>
+                <input type="number" id="total-weight" value="100" min="1" oninput="calculate()">
+            </div>
+
+            <div class="form-group" id="spiera-group">
+                <label>
+                    スピエラ添加率 (%)
+                    <span class="label-val" id="sp-val-display">2.5%</span>
+                </label>
+                <input type="range" id="sp-range" min="0" max="5" step="0.5" value="2.5" oninput="handleSpChange()">
+                <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-dim);">
+                    <span id="sp-min">0%</span>
+                    <span id="sp-max">5%</span>
+                </div>
+            </div>
+
+            <div class="ph-indicator-container">
+                <label>
+                    予測 pH
+                    <span class="label-val" id="ph-display">5.0</span>
+                </label>
+                <div class="ph-scale">
+                    <div class="ph-marker" id="ph-marker"></div>
+                </div>
+                <div class="ph-labels">
+                    <span>4.0</span>
+                    <span>5.5</span>
+                    <span>7.0</span>
+                    <span style="display:none">10.0</span>
+                </div>
+            </div>
+
+            <button class="calculate-btn" onclick="calculate()">再計算</button>
+        </div>
+
+        <div id="result-area">
+            <div id="cmc-alert-container"></div>
+
+            <div class="result-card">
+                <div class="result-header">Mixing Recipe</div>
+                <div id="recipe-container">
+                    <!-- Dynamic Rows -->
+                </div>
+            </div>
+
+            <div class="result-card">
+                <div class="result-header">Memo / Details</div>
+                <div class="details-box" id="details-text">
+                    ここに詳細が表示されます。
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const DATA = {
+            'virgin': {
+                ph: 6.5,
+                ratio: { ac30: 1, ac10: 0 },
+                sp: { min: 7, max: 9, def: 8 },
+                cmc: false,
+                details: "・健康な状態の髪\n・浸透しにくいため高濃度なスピエラ設定"
+            },
+            'lv6-9': {
+                ph: 6.0,
+                ratio: { ac30: 3, ac10: 1 },
+                sp: { min: 5, max: 7, def: 6 },
+                cmc: false,
+                details: "・10Lvまでのカラー1回\n・それ以下のカラー2回\n・アイロンは使用しない"
+            },
+            'lv10-13': {
+                ph: 5.5,
+                ratio: { ac30: 1, ac10: 1 },
+                sp: { min: 3, max: 5, def: 4 },
+                cmc: false,
+                details: "・エイジング毛(初期)\n・アイロンをたまに使う\n・2ヶ月に1回カラー\n・カラー褪色9Lv〜11Lv\n・ハリコシがある"
+            },
+            'lv14-15': {
+                ph: 5.0,
+                ratio: { ac30: 1, ac10: 2 },
+                sp: { min: 0, max: 5, def: 2.5 },
+                cmc: false,
+                details: "・エイジング毛(中期)\n・毎日アイロン使用\n・カラー褪色12Lv〜14Lv\n・ハリコシが無い"
+            },
+            'lv16-17': {
+                ph: 4.5,
+                ratio: { ac30: 1, ac10: 3 },
+                sp: { min: 0, max: 4, def: 2 },
+                cmc: false,
+                details: "・エイジング毛\n・カラーの褪色14Lv〜16Lv\n・白髪染め3週間に1回\n・ハリコシが無い"
+            },
+            'lv18': {
+                ph: 4.0,
+                ratio: { ac30: 0, ac10: 1 },
+                sp: { min: 0, max: 1, def: 0.5 },
+                cmc: true,
+                details: "・カラーの褪色16Lv以上\n・自宅でまめに白髪染め\n・ウェット時テロンとしている\n・★CMC必須"
+            },
+            'lv18plus': {
+                ph: 4.0,
+                ratio: { ac30: 0, ac10: 1 },
+                sp: { min: 0, max: 0, def: 0 },
+                cmc: true,
+                details: "・ウェット時テロンとしている\n・なかなか乾かない\n・非常にデリケートな状態\n・★CMC必須"
+            }
+        };
+
+        function handleLvChange() {
+            const lv = document.getElementById('damage-lv').value;
+            const item = DATA[lv];
+            
+            // Update Spiera Slider
+            const spGroup = document.getElementById('spiera-group');
+            if (item.sp.max === 0) {
+                spGroup.style.display = 'none';
+            } else {
+                spGroup.style.display = 'flex';
+                const range = document.getElementById('sp-range');
+                range.min = item.sp.min;
+                range.max = item.sp.max;
+                range.value = item.sp.def;
+                document.getElementById('sp-min').innerText = item.sp.min + '%';
+                document.getElementById('sp-max').innerText = item.sp.max + '%';
+                document.getElementById('sp-val-display').innerText = item.sp.def + '%';
+            }
+
+            calculate();
+        }
+
+        function handleSpChange() {
+            const val = document.getElementById('sp-range').value;
+            document.getElementById('sp-val-display').innerText = val + '%';
+            calculate();
+        }
+
+        function updatePHIndicator(ph) {
+            document.getElementById('ph-display').innerText = ph.toFixed(1);
+            // pH 4.0 is 0%, 7.0 is 100%
+            const percent = ((ph - 4.0) / (7.0 - 4.0)) * 100;
+            const marker = document.getElementById('ph-marker');
+            marker.style.left = `calc(${percent}% - 2px)`;
+        }
+
+        function calculate() {
+            const lv = document.getElementById('damage-lv').value;
+            const item = DATA[lv];
+            const weight = parseFloat(document.getElementById('total-weight').value) || 0;
+            const spPercent = item.sp.max > 0 ? parseFloat(document.getElementById('sp-range').value) : 0;
+
+            const resultArea = document.getElementById('result-area');
+            resultArea.style.display = 'block';
+
+            // pH Update
+            updatePHIndicator(item.ph);
+
+            // Recipe Calculation
+            const recipeContainer = document.getElementById('recipe-container');
+            recipeContainer.innerHTML = '';
+
+            const totalParts = item.ratio.ac30 + item.ratio.ac10;
+            const ac30Weight = (weight * (item.ratio.ac30 / totalParts)).toFixed(1);
+            const ac10Weight = (weight * (item.ratio.ac10 / totalParts)).toFixed(1);
+            const spWeight = (weight * (spPercent / 100)).toFixed(1);
+
+            if (item.ratio.ac30 > 0) {
+                recipeContainer.innerHTML += createRecipeRow('AC30', ac30Weight + 'g');
+            }
+            if (item.ratio.ac10 > 0) {
+                recipeContainer.innerHTML += createRecipeRow('AC10', ac10Weight + 'g');
+            }
+            if (spWeight > 0) {
+                recipeContainer.innerHTML += createRecipeRow('スピエラ', spWeight + 'g');
+            }
+
+            // CMC Alert
+            const alertCont = document.getElementById('cmc-alert-container');
+            alertCont.innerHTML = '';
+            if (item.cmc) {
+                alertCont.innerHTML = `
+                    <div class="cmc-alert">
+                        <span>⚠️</span>
+                        <span><strong>CMC追加推奨:</strong> 髪の体力が限界に近いため、CMCでの補修が必須です。</span>
+                    </div>
+                `;
+            }
+
+            // Details
+            document.getElementById('details-text').innerText = item.details;
+        }
+
+        function createRecipeRow(name, val) {
+            return `
+                <div class="recipe-row">
+                    <span class="recipe-name">${name}</span>
+                    <span class="recipe-val">${val}</span>
+                </div>
+            `;
+        }
+
+        // Init
+        window.onload = handleLvChange;
+    </script>
+</body>
+</html>
